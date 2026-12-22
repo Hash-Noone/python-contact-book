@@ -1,24 +1,24 @@
-# 📒 Contact Manager
+# Python Contact Book
 
-A simple command-line contact manager written in Python. It stores, edits, searches and manages contacts using object-oriented programming and a local JSON file.
+## Overview
 
-## Features
+The Python Contact Book is a command-line application for managing contacts in a local JSON file. It uses the Python standard library and does not require a database or an account.
 
-- Add a new contact (name, phone, email, address, birthday, notes, favorite)
-- Update an existing contact (a blank answer keeps the current value)
-- View all contacts
-- Search contacts by name (case-insensitive, partial matches)
-- Mark or unmark contacts as favorites (shown with a ★)
-- Delete contacts
-- Phone number and email validation; only the bad field is asked again
-- Contacts are saved automatically after every change and loaded on startup
+## Problem Statement
 
-## Requirements
+An unstructured list of contacts is easy to start but harder to search and keep up to date. This project puts names and contact details into consistent records and makes it easy to find or change an entry from the terminal.
 
-- Python 3.10 or later
-- No third-party packages (standard library only)
+**Key Features**
 
-## How to Run
+- Add, update, list, and delete contacts.
+- Search by partial name without matching case.
+- Mark or unmark favorites, which appear with a ★ in listings.
+- Validate required fields one at a time, so a bad value does not require re-entering the whole contact.
+- Save changes automatically and load saved contacts when the app starts.
+
+## Getting Started
+
+With Python 3.10 or later installed, run:
 
 ```bash
 git clone https://github.com/Hash-Noone/python-contact-book.git
@@ -26,124 +26,47 @@ cd python-contact-book
 python3 main.py
 ```
 
-## Usage
+Choose **1. Add Contact** and enter a name, phone number, and email address. Address, birthday, and notes are optional. Choose **3. View Contacts** to list your contacts or **4. Search Contacts** to look up a name. Update, favorite, and delete actions use the displayed contact number; leave it blank to cancel. During an update, blank field answers keep the current values. Choose **7. Save and Exit** to close the app.
 
-Pick an option by typing its number and pressing Enter:
+## Architecture & Design Decisions
 
-```
-===== Contact Manager =====
-1. Add Contact
-2. Update Contact
-3. View Contacts
-4. Search Contacts
-5. Toggle Favorite
-6. Delete Contact
-7. Save and Exit
-Choose:
-```
+- `main.py` handles the menu and prompts. `contact.py` defines the contact model and reusable validators.
+- `contact_manager.py` implements in-memory updates and search without prompting for input.
+- `storage.py` loads and saves `contacts.json` next to the program files, even when launched from another directory. Saves replace the file atomically. Invalid contact records are skipped with a warning so other records can still load. Git ignores the local data file.
 
-Example session (adding a contact, then listing it):
-
-```
-Choose: 1
-Enter contact name: Alice Smith
-Enter phone number: +1 555-123-4567
-Enter email: alice@example.com
-Enter address:
-Enter birthday: 1999-04-21
-Enter notes: Met at PyCon
-Is favorite? (y/n) [n]: y
-Contact added successfully.
-
-Choose: 3
-Contacts:
-1. ★ Alice Smith (Phone: +1 555-123-4567, Email: alice@example.com)
-```
-
-Update, Toggle Favorite and Delete first list the contacts and ask for a contact number; leave it blank to cancel.
-
-## Validation Rules
+**Validation Rules**
 
 | Field | Rule |
-|-------|------|
-| Name | Required, at least 2 characters |
-| Phone | Required; digits, spaces, `(`, `)`, `-` and an optional leading `+`; 8 to 15 digits; balanced parentheses |
-| Email | Required; `local@domain.tld` with a simplified RFC 5322 check (local part up to 64 characters, whole address up to 254) |
-| Address, birthday, notes | Optional free text |
+| --- | --- |
+| Name | At least two characters after trimming whitespace. |
+| Phone | 8 to 15 digits, starting with a digit or `+` followed by a digit. Spaces, parentheses, and hyphens are allowed after the first digit; opening and closing parentheses must occur in equal numbers. |
+| Email | A local part and domain such as `alice@example.com`; up to 64 characters in the local part and 254 overall. |
+| Address, birthday, notes | Optional free text. |
 
-## Data Storage
+## Current Status
 
-Contacts are saved to `contacts.json` in the same folder as the program files, whatever directory you run it from. The file is created on the first save and is listed in `.gitignore`, so your personal contacts are never committed. Delete it to start with an empty contact list.
+The contact menu, field validation, and local storage are implemented. The pytest suite covers validation and JSON storage using temporary files. GitHub Actions runs it on pushes and pull requests.
 
-Each contact is stored as a JSON object:
-
-```json
-[
-    {
-        "Name": "Alice Smith",
-        "Phone Number": "+1 555-123-4567",
-        "Email": "alice@example.com",
-        "Address": "",
-        "Birthday": "1999-04-21",
-        "Notes": "Met at PyCon",
-        "Favorite": true
-    }
-]
-```
-
-- Saves are atomic: data is written to a temporary file that then replaces `contacts.json`, so a crash mid-save cannot corrupt existing contacts.
-- On startup, a record that is missing required fields or fails validation is skipped with a warning; the other contacts still load.
-
-## Project Structure
-
-```
-python-contact-book/
-├── main.py              # Command-line menu, prompts and output (the only file that uses input/print)
-├── contact.py           # Contact class and the name/phone/email validators
-├── contact_manager.py   # ContactManager: add / update / delete / search / toggle favorite
-├── storage.py           # Loading and saving contacts.json
-├── tests/               # Validator and JSON storage tests
-├── requirements-dev.txt # Test dependencies
-├── contacts.json        # Created automatically on first save (git-ignored)
-├── .gitignore
-└── README.md
-```
-
-How the pieces fit together:
-
-1. `main.py` loads saved contacts through `storage.load_contacts()` and hands them to a `ContactManager`.
-2. Each menu option collects input, using the validators from `contact.py` to re-prompt on bad values.
-3. The action calls a `ContactManager` method, then `storage.save_contacts()` writes the updated list to disk.
-
-## Testing
-
-Install the test dependencies and run pytest from the repository root:
+From the repository root, install the development dependency and run the suite:
 
 ```bash
 python3 -m pip install -r requirements-dev.txt
 python3 -m pytest -q -rx
 ```
 
-Storage tests use temporary files and never touch your real `contacts.json`. GitHub Actions runs the suite on every push and pull request. The `-rx` option lists known bugs marked as expected failures.
-
-## Concepts Practiced
-
-- Classes and objects (OOP)
-- Separation of concerns (UI / logic / storage)
-- Lists and dictionaries
-- File handling and JSON serialization
-- Regular expressions and input validation
-- Exception handling
+The `-rx` flag shows the reasons for known issues marked as expected failures.
 
 ## Future Improvements
 
-- Sort contacts alphabetically
-- Filter favorite contacts
-- Validate birthday format
-- Detect duplicate contacts
+- Sort contacts alphabetically.
+- Filter the list to show favorites only.
+- Validate birthday formats.
+- Detect duplicate contacts.
+
+## Why This Project Exists
+
+This project demonstrates how to combine object-oriented Python, reusable validation, and local persistence in a small application without coupling those pieces to the terminal menu.
 
 ## Author
 
-**Hash Noone**
-
-GitHub: https://github.com/Hash-Noone
+[Hash Noone](https://github.com/Hash-Noone)
